@@ -54,9 +54,8 @@ jobs:
 
       - name: Injetar Experimento de Caos (PodChaos) & Validar SLO com k6
         run: |
-          kubectl port-forward -n resilience-app svc/payment-gateway-svc 8080:80 &
-          PF_PID=$!
-          sleep 3
+          echo "=== Verificando endpoint NodePort antes do caos ==="
+          curl -fsS http://localhost:8080/ > /dev/null
 
           echo "=== Iniciando injeção de falhas (PodChaos: pod-kill a cada 12s) ==="
           kubectl apply -f chaos/pod-kill-experiment.yaml
@@ -66,7 +65,6 @@ jobs:
           TEST_EXIT=$?
 
           kubectl delete -f chaos/pod-kill-experiment.yaml
-          kill $PF_PID || true
           exit $TEST_EXIT
 
       - name: Publicar Relatório SRE & Error Budget no Summary

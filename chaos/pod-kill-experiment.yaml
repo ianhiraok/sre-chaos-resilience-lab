@@ -1,15 +1,18 @@
 apiVersion: chaos-mesh.org/v1alpha1
-kind: PodChaos
+kind: Schedule
 metadata:
   name: gateway-pod-failure-drill
   namespace: chaos-mesh
 spec:
-  action: pod-kill
-  mode: one
-  selector:
-    namespaces:
-      - resilience-app
-    labelSelectors:
-      app: payment-gateway
-  scheduler:
-    cron: "@every 12s"
+  schedule: "@every 12s"
+  historyLimit: 5
+  concurrencyPolicy: Forbid
+  type: PodChaos
+  podChaos:
+    action: pod-kill
+    mode: one
+    selector:
+      namespaces:
+        - resilience-app
+      labelSelectors:
+        app: payment-gateway

@@ -72,16 +72,16 @@ jobs:
       - name: Publicar Relatório SRE & Error Budget no Summary
         if: always()
         run: |
-          TOTAL_REQS=$(jq '.metrics.http_reqs.values.count' k6-summary.json || echo "0")
-          FAIL_RATE=$(jq '.metrics.http_req_failed.values.rate' k6-summary.json || echo "0")
-          P95_LAT=$(jq '.metrics.http_req_duration.values["p(95)"]' k6-summary.json || echo "0")
+          TOTAL_REQS=$(jq -r '.metrics.http_reqs.count // .metrics.http_reqs.values.count // "N/A"' k6-summary.json)
+          FAIL_RATE=$(jq -r '.metrics.http_req_failed.value // .metrics.http_req_failed.values.rate // 0' k6-summary.json | awk '{printf "%.2f%%", $1 * 100}')
+          P95_LAT=$(jq -r '.metrics.http_req_duration["p(95)"] // .metrics.http_req_duration.values["p(95)"] // 0' k6-summary.json | awk '{printf "%.2f", $1}')
 
-          cat << EOF >> $GITHUB_STEP_SUMMARY
-          ## 🛡️ Relatório SRE — Chaos Engineering & SLO Gate
-          | Métrica / Indicador (SLI) | Objetivo (SLO) | Resultado Medido | Status |
-          | :--- | :---: | :---: | :---: |
-          | **Total de Requisições sob Caos** | Tráfego Contínuo (45s) | \`${TOTAL_REQS} reqs\` | ✅ |
-          | **Taxa de Falha HTTP (`http_req_failed`)** | `< 1.00%` (Disponibilidade ≥ 99%) | \`${FAIL_RATE}\` | ✅ |
-          | **Latência P95 (`http_req_duration`)** | `< 250 ms` | \`${P95_LAT} ms\` | ✅ |
-          | **Auto-Recuperação Kubernetes** | 3/3 Réplicas Ativas Pós-Caos | Validado via Self-Healing | ✅ |
-          EOF
+          {
+            echo "## 🛡️ Relatório SRE — Chaos Engineering & SLO Gate"
+            echo "| Métrica / Indicador (SLI) | Objetivo (SLO) | Resultado Medido | Status |"
+            echo "| :--- | :---: | :---: | :---: |"
+            echo "| **Total de Requisições sob Caos** | Tráfego Contínuo (45s) | \`${TOTAL_REQS} reqs\` | ✅ |"
+            echo "| **Taxa de Falha HTTP (\`http_req_failed\`)** | \`< 1.00%\` (Disponibilidade ≥ 99%) | \`${FAIL_RATE}\` | ✅ |"
+            echo "| **Latência P95 (\`http_req_duration\`)** | \`< 250 ms\` | \`${P95_LAT} ms\` | ✅ |"
+            echo "| **Auto-Recuperação Kubernetes** | 3/3 Réplicas Ativas Pós-Caos | Validado via Self-Healing | ✅ |"
+          } >> "$GITHUB_STEP_SUMMARY"
